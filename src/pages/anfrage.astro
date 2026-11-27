@@ -1,0 +1,94 @@
+---
+import { trips } from '../data/trips.js';
+import Base from '../layouts/Base.astro';
+
+const tripSlug = Astro.url.searchParams.get('trip') || '';
+---
+
+<Base>
+  <main>
+    <section class="enquiry">
+      <div class="container container--narrow">
+        <p class="eyebrow">Anfrage</p>
+        <h1 data-heading>Unverbindliche Anfrage</h1>
+        <p class="lede" data-lede>
+          Erzähl uns kurz, wohin die Reise gehen soll. Wir melden uns innerhalb von zwei Werktagen.
+        </p>
+        <script
+          is:inline
+          type="application/json"
+          data-trips
+          set:html={JSON.stringify(trips)}
+        />
+
+        <form class="form" method="get" action="mailto:hallo@reisebuero.example">
+          {tripSlug && <input type="hidden" name="trip" value={tripSlug} />}
+          <label>
+            <span>Dein Name</span>
+            <input type="text" name="name" required placeholder="Vor- und Nachname" />
+          </label>
+          <label>
+            <span>E-Mail</span>
+            <input type="email" name="email" required placeholder="du@example.com" />
+          </label>
+          <label>
+            <span>Worum geht es?</span>
+            <textarea
+              name="nachricht"
+              rows="5"
+              data-message
+              placeholder="Reisezeitraum, Begleitung, Budget, besondere Wünsche ..."
+            ></textarea>
+          </label>
+          <button class="btn" type="submit">Anfrage abschicken</button>
+          <p class="form__hint">
+            Das Formular öffnet dein E-Mail-Programm mit vorausgefüllter Nachricht.
+            Kein Server, keine Datensammelei.
+          </p>
+        </form>
+      </div>
+    </section>
+  </main>
+</Base>
+
+<script is:inline>
+  (function () {
+    var slug = new URLSearchParams(location.search).get('trip');
+    if (!slug) return;
+    var trips = JSON.parse(document.querySelector('[data-trips]').textContent);
+    var t = trips.find(function (x) { return x.slug === slug; });
+    if (!t) return;
+    document.querySelector('[data-heading]').textContent = 'Reise anfragen: ' + t.title;
+    document.querySelector('[data-lede]').textContent =
+      'Gut gewählt: ' + t.title + ', ' + t.days + ' Tage, ab ' +
+      new Intl.NumberFormat('de-DE').format(t.budget) + ' € p. P. Erzähl uns kurz, was dir wichtig ist.';
+    var ta = document.querySelector('[data-message]');
+    ta.value = 'Ich interessiere mich für: ' + t.title;
+    var form = ta.closest('form');
+    if (form && !form.querySelector('input[name="trip"]')) {
+      var h = document.createElement('input');
+      h.type = 'hidden';
+      h.name = 'trip';
+      h.value = slug;
+      form.appendChild(h);
+    }
+  })();
+</script>
+
+<style>
+  .enquiry { padding: 80px 0 64px; }
+  .container--narrow { max-width: 720px; }
+  .form { margin-top: 36px; display: flex; flex-direction: column; gap: 20px; }
+  .form label { display: flex; flex-direction: column; gap: 8px; font-weight: 700; font-size: 15.5px; }
+  .form input, .form textarea {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+    font-family: var(--font-body);
+    font-size: 16px;
+    background: var(--card);
+    color: var(--ink);
+  }
+  .form input:focus-visible, .form textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .form__hint { color: var(--muted); font-size: 14px; }
+</style>

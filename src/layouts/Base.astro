@@ -1,0 +1,45 @@
+---
+const year = new Date().getFullYear();
+---
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Reisebüro: Wohin soll die Reise gehen?</title>
+    <meta
+      name="description"
+      content="Der Reiseziel-Finder vom Reisebüro: sag uns, wie du dich fühlen willst und wann du reist, wir zeigen passende Erlebnisse."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Cabin:wght@400;500;700&family=Josefin+Sans:wght@400;500;700&display=swap"
+    />
+    <script
+      is:inline
+      type="application/ld+json"
+      set:html={JSON.stringify({
+        '@context': 'https://schema.org',
+        '@type': 'WebSite',
+        name: 'Reisebüro',
+        description: 'Reiseziel-Finder nach Gefühl und Reisezeit'
+      })}
+    />
+  </head>
+  <body>
+    <slot />
+    <footer class="footer">
+      <div class="container footer__inner">
+        <p><strong>Reisebüro</strong> · Reiseziel-Finder nach Gefühl und Reisezeit</p>
+        <p>© {year} Reisebüro. Alle Angaben ohne Gewähr.</p>
+      </div>
+    </footer>
+  </body>
+</html>
+<style is:global>
+  @import '../styles/global.css';
+  .footer { border-top: 1px solid var(--border); margin-top: 64px; padding: 28px 0; color: var(--muted); font-size: 14.5px; }
+  .footer__inner { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+</style>

@@ -1,0 +1,14 @@
+{
+  "name": "reisebuero",
+  "type": "module",
+  "version": "1.0.0",
+  "description": "Reisebüro Feelings Engine: Reiseziel-Finder nach Gefühl und Reisezeit",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview"
+  },
+  "dependencies": {
+    "astro": "^5.13.2"
+  }
+}

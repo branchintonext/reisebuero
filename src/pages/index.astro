@@ -1,0 +1,147 @@
+---
+import { feelings, months } from '../data/trips.js';
+import Base from '../layouts/Base.astro';
+---
+
+<Base>
+  <main>
+    <section class="hero">
+      <div class="container">
+        <p class="eyebrow">Der Gefühle-Kompass</p>
+        <h1>Wohin willst du eigentlich?</h1>
+        <p class="lede">
+          Die meisten Reisebüros fragen, wo du hin willst. Wir fragen zuerst,
+          wie du wiederkommen willst. Zwei Fragen, dann zeigen wir passende
+          Erlebnisse.
+        </p>
+      </div>
+    </section>
+
+    <section class="wizard" id="wizard">
+      <div class="container">
+        <div class="wizard__progress" aria-hidden="true">
+          <span class="wizard__dot wizard__dot--on" data-dot="0"></span>
+          <span class="wizard__dot" data-dot="1"></span>
+          <span class="wizard__dot" data-dot="2"></span>
+        </div>
+
+        <!-- Schritt 1: Gefühl -->
+        <div class="wizard__step" data-step="0">
+          <h2>Wie willst du dich auf der Reise fühlen?</h2>
+          <div class="chips" role="group" aria-label="Gefühl auswählen">
+            <button class="chip" data-feeling="">Egal, zeig alles</button>
+            {feelings.map((f) => (
+              <button class="chip" data-feeling={f.slug}>{f.label}</button>
+            ))}
+          </div>
+        </div>
+
+        <!-- Schritt 2: Monat -->
+        <div class="wizard__step" data-step="1" hidden>
+          <h2>Und wann willst du los?</h2>
+          <div class="chips" role="group" aria-label="Reisemonat auswählen">
+            <button class="chip" data-month="">Egal, zeig alles</button>
+            {months.map((m) => (
+              <button class="chip" data-month={m.slug}>{m.label}</button>
+            ))}
+          </div>
+        </div>
+
+        <!-- Schritt 3: Zusammenfassung -->
+        <div class="wizard__step" data-step="2" hidden>
+          <h2>Dein Profil</h2>
+          <p class="wizard__summary" data-summary></p>
+          <div class="wizard__actions">
+            <button class="btn btn--ghost" data-back>Zurück</button>
+            <a class="btn" data-go href="/results">Passende Reisen zeigen</a>
+          </div>
+        </div>
+
+        <button class="wizard__back" data-back hidden>Zurück</button>
+      </div>
+    </section>
+  </main>
+</Base>
+
+<script is:inline>
+  (function () {
+    var state = { feeling: '', month: '' };
+    var steps = document.querySelectorAll('[data-step]');
+    var dots = document.querySelectorAll('[data-dot]');
+    var backButtons = document.querySelectorAll('[data-back]');
+    var summary = document.querySelector('[data-summary]');
+    var go = document.querySelector('[data-go]');
+
+    function show(n) {
+      steps.forEach(function (s) { s.hidden = Number(s.dataset.step) !== n; });
+      dots.forEach(function (d) { d.classList.toggle('wizard__dot--on', Number(d.dataset.dot) <= n); });
+      backButtons.forEach(function (b) { b.hidden = n === 0; });
+    }
+
+    function updateSummary() {
+      var feel = document.querySelector('.chip.is-on[data-feeling]');
+      var mon = document.querySelector('.chip.is-on[data-month]');
+      summary.textContent =
+        'Gefühl: ' + (feel ? feel.textContent.trim() : 'egal') +
+        ' · Reisezeit: ' + (mon ? mon.textContent.trim() : 'egal');
+      var params = new URLSearchParams();
+      if (state.feeling) params.set('feeling', state.feeling);
+      if (state.month) params.set('month', state.month);
+      go.setAttribute('href', '/results' + (params.toString() ? '?' + params.toString() : ''));
+    }
+
+    function select(chip, key) {
+      var group = chip.parentElement;
+      group.querySelectorAll('.chip').forEach(function (c) { c.classList.remove('is-on'); });
+      chip.classList.add('is-on');
+      state[key] = chip.dataset[key === 'feeling' ? 'feeling' : 'month'];
+      updateSummary();
+      var next = Number(chip.closest('[data-step]').dataset.step) + 1;
+      setTimeout(function () { show(next); }, 250);
+    }
+
+    document.querySelectorAll('.chip[data-feeling]').forEach(function (c) {
+      c.addEventListener('click', function () { select(c, 'feeling'); });
+    });
+    document.querySelectorAll('.chip[data-month]').forEach(function (c) {
+      c.addEventListener('click', function () { select(c, 'month'); });
+    });
+    backButtons.forEach(function (b) {
+      b.addEventListener('click', function () {
+        var current = Number(document.querySelector('[data-step]:not([hidden])').dataset.step);
+        show(Math.max(0, current - 1));
+      });
+    });
+    show(0);
+  })();
+</script>
+
+<style>
+  .hero { padding: 96px 0 32px; text-align: left; }
+  .wizard { padding: 32px 0 64px; }
+  .wizard__progress { display: flex; gap: 8px; margin-bottom: 28px; }
+  .wizard__dot { width: 34px; height: 5px; border-radius: 99px; background: var(--border); }
+  .wizard__dot--on { background: var(--accent); }
+  .wizard__step h2 { margin-bottom: 22px; }
+  .wizard__summary { font-size: 18px; margin-bottom: 26px; }
+  .wizard__actions { display: flex; gap: 14px; flex-wrap: wrap; }
+  .wizard__back {
+    margin-top: 22px; background: none; border: 0; color: var(--muted);
+    cursor: pointer; font-size: 14.5px; text-decoration: underline; font-family: var(--font-body);
+  }
+  .chips { display: flex; flex-wrap: wrap; gap: 12px; }
+  .chip {
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--ink);
+    border-radius: 999px;
+    padding: 13px 26px;
+    font-size: 15.5px;
+    font-family: var(--font-body);
+    font-weight: 500;
+    cursor: pointer;
+    transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+  }
+  .chip:hover { border-color: var(--accent); }
+  .chip.is-on, .chip:focus-visible { background: var(--ink); color: #fff; border-color: var(--ink); }
+</style>

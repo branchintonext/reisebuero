@@ -1,0 +1,143 @@
+---
+import { filterTrips, feelings, months, trips } from '../data/trips.js';
+import Base from '../layouts/Base.astro';
+
+const feeling = Astro.url.searchParams.get('feeling') || '';
+const month = Astro.url.searchParams.get('month') || '';
+const results = filterTrips(feeling, month);
+
+const feelingLabel = feelings.find((f) => f.slug === feeling)?.label;
+const monthLabel = months.find((m) => m.slug === month)?.label;
+
+const heading = '';
+---
+
+<Base>
+  <main>
+    <section class="results-head">
+      <div class="container">
+        <p class="eyebrow">Dein Ergebnis</p>
+        <h1 data-heading>Alle Reisen</h1>
+        <p class="lede">
+          <span data-count></span>
+          <a href="/">Filter ändern</a>
+        </p>
+      </div>
+    </section>
+
+    <section class="results">
+      <div class="container">
+        <div class="grid">
+          {
+            trips.map((t) => (
+              <article class="card" data-feelings={t.feelings.join(',')} data-months={t.months.join(',')}>
+                <div class="card__art" aria-hidden="true"></div>
+                <div class="card__body">
+                  <p class="card__meta">
+                    {t.countries.join(' · ')}
+                  </p>
+                  <h2>{t.title}</h2>
+                  <p class="card__excerpt">{t.excerpt}</p>
+                  <ul class="card__facts">
+                    <li>{t.days} Tage</li>
+                    <li>ab {t.budget.toLocaleString('de-DE')} € p. P.</li>
+                  </ul>
+                  <a class="card__cta" href={`/anfrage?trip=${t.slug}`}>
+                    Anfrage stellen
+                    <span aria-hidden="true">→</span>
+                  </a>
+                </div>
+              </article>
+            ))
+          }
+        </div>
+
+        <div class="empty" data-empty hidden>
+            <h2>Nichts dabei?</h2>
+            <p>
+              Für diese Kombination haben wir aktuell nichts im Programm.
+              Setz einen Filter zurück oder frag uns direkt: wir planen auch individuell.
+            </p>
+            <a class="btn" href="/anfrage">Unverbindlich anfragen</a>
+        </div>
+      </div>
+    </section>
+  </main>
+</Base>
+
+<script is:inline>
+  (function () {
+    var params = new URLSearchParams(location.search);
+    var feeling = params.get('feeling') || '';
+    var month = params.get('month') || '';
+    document.querySelectorAll('.card').forEach(function (c) {
+      var fOk = !feeling || c.dataset.feelings.split(',').includes(feeling);
+      var mOk = !month || c.dataset.months.split(',').includes(month);
+      c.hidden = !(fOk && mOk);
+    });
+    var visible = document.querySelectorAll('.card:not([hidden])').length;
+    var heading = document.querySelector('[data-heading]');
+    var fLabel = { challenged: 'Gefordert', contentment: 'Gelassenheit', distraction: 'Ablenkung', freedom: 'Freiheit', revitalized: 'Neu belebt' };
+    var mLabel = { january: 'Januar', february: 'Februar', march: 'März', april: 'April', may: 'Mai', june: 'Juni', july: 'Juli', august: 'August', september: 'September', october: 'Oktober', november: 'November', december: 'Dezember' };
+    heading.textContent =
+      (feeling ? 'Reisen für ' + (fLabel[feeling] || feeling) : 'Alle Reisen') +
+      (month ? ' im ' + (mLabel[month] || month) : '');
+    document.querySelector('[data-count]').textContent =
+      visible + (visible === 1 ? ' Erlebnis gefunden. ' : ' Erlebnisse gefunden. ');
+    document.querySelector('[data-empty]').hidden = visible !== 0;
+  })();
+</script>
+
+<style>
+  .results-head { padding: 80px 0 24px; }
+  .results { padding: 8px 0 64px; }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 22px;
+    margin-top: 28px;
+  }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    transition: transform 0.15s ease;
+  }
+  .card:hover { transform: translateY(-4px); }
+  .card__art {
+    height: 170px;
+    background:
+      radial-gradient(circle at 30% 20%, #e8a87c 0%, transparent 55%),
+      radial-gradient(circle at 75% 80%, #b3542e 0%, transparent 60%),
+      linear-gradient(135deg, #f2e8d5, #d9c9a8);
+  }
+  .card__body { padding: 20px 22px 24px; display: flex; flex-direction: column; gap: 10px; flex: 1; }
+  .card__meta { text-transform: uppercase; letter-spacing: 0.14em; font-size: 12.5px; color: var(--accent); font-weight: 700; }
+  .card h2 { font-size: 24px; }
+  .card__excerpt { color: var(--muted); font-size: 15.5px; }
+  .card__facts {
+    list-style: none; padding: 0; margin-top: auto;
+    display: flex; gap: 8px; flex-wrap: wrap;
+  }
+  .card__facts li {
+    background: var(--bg);
+    border-radius: 999px;
+    padding: 6px 14px;
+    font-size: 13.5px;
+    font-weight: 500;
+  }
+  .card__cta {
+    margin-top: 8px;
+    font-weight: 700;
+    text-decoration: none;
+    color: var(--accent);
+    font-size: 15.5px;
+  }
+  .card__cta:hover { text-decoration: underline; }
+  .empty { text-align: center; padding: 40px 0 16px; }
+  .empty p { color: var(--muted); margin: 12px 0 24px; }
+  .lede a { color: var(--accent); font-weight: 700; }
+</style>
