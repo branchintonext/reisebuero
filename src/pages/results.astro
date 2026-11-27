@@ -1,15 +1,10 @@
 ---
-import { filterTrips, feelings, months, trips } from '../data/trips.js';
+import { who, what, budgets, durations, countries, trips } from '../data/trips.js';
 import Base from '../layouts/Base.astro';
 
-const feeling = Astro.url.searchParams.get('feeling') || '';
-const month = Astro.url.searchParams.get('month') || '';
-const results = filterTrips(feeling, month);
-
-const feelingLabel = feelings.find((f) => f.slug === feeling)?.label;
-const monthLabel = months.find((m) => m.slug === month)?.label;
-
-const heading = '';
+// Alle Filter laufen clientseitig (statischer Build); die Karten tragen
+// ihre filterbaren Attribute als data-Attribute. Sortierung und Pagination
+// ebenfalls im Inline-Script, wie die GraphQL-Filterung des Originals als Pendant.
 ---
 
 <Base>
@@ -22,50 +17,128 @@ const heading = '';
           <span data-count></span>
           <a href="/">Filter ändern</a>
         </p>
+
+        <div class="filters">
+          <div class="search">
+            <label class="filters__label" for="q">Suche</label>
+            <input
+              id="q"
+              class="filters__input filters__input--search"
+              type="search"
+              placeholder="Land, Titel oder Stichwort"
+              autocomplete="off"
+            />
+          </div>
+
+          <div class="filters__field">
+            <label class="filters__label" for="f-who">Wer reist?</label>
+            <select id="f-who" class="filters__input">
+              <option value="">Egal</option>
+              {who.map((w) => <option value={w.slug}>{w.label}</option>)}
+            </select>
+          </div>
+
+          <div class="filters__field">
+            <label class="filters__label" for="f-what">Was ist dir wichtig?</label>
+            <select id="f-what" class="filters__input">
+              <option value="">Egal</option>
+              {what.map((w) => <option value={w.slug}>{w.label}</option>)}
+            </select>
+          </div>
+
+          <div class="filters__field">
+            <label class="filters__label" for="f-country">Land</label>
+            <select id="f-country" class="filters__input">
+              <option value="">Alle Länder</option>
+              {countries.map((c) => <option value={c.slug}>{c.label}</option>)}
+            </select>
+          </div>
+
+          <div class="filters__field">
+            <label class="filters__label" for="f-budget">Budget p. P.</label>
+            <select id="f-budget" class="filters__input">
+              <option value="">Alle Budgets</option>
+              {budgets.map((b) => <option value={b.slug}>{b.label}</option>)}
+            </select>
+          </div>
+
+          <div class="filters__field">
+            <label class="filters__label" for="f-duration">Dauer</label>
+            <select id="f-duration" class="filters__input">
+              <option value="">Jede Dauer</option>
+              {durations.map((d) => <option value={d.slug}>{d.label}</option>)}
+            </select>
+          </div>
+
+          <div class="filters__field">
+            <label class="filters__label" for="f-sort">Sortierung</label>
+            <select id="f-sort" class="filters__input">
+              <option value="order">Empfohlen</option>
+              <option value="price-asc">Preis aufsteigend</option>
+              <option value="price-desc">Preis absteigend</option>
+              <option value="days-asc">Kürzeste Reise</option>
+            </select>
+          </div>
+
+          <button class="filters__reset" type="button" data-reset>Alle Filter zurücksetzen</button>
+        </div>
       </div>
     </section>
 
     <section class="results">
       <div class="container">
-        <div class="grid">
+        <div class="grid" data-grid>
           {
             trips.map((t) => (
-              <article class="card" data-feelings={t.feelings.join(',')} data-months={t.months.join(',')}>
-                <img
-                  class="card__img"
-                  src={'/images/' + t.slug + '.svg'}
-                  alt={'Mock-up: ' + t.title}
-                  width="800"
-                  height="450"
-                  loading="lazy"
-                />
-                <div class="card__body">
-                  <p class="card__meta">
-                    {t.countries.join(' · ')}
-                  </p>
-                  <h2>{t.title}</h2>
-                  <p class="card__excerpt">{t.excerpt}</p>
-                  <ul class="card__facts">
-                    <li>{t.days} Tage</li>
-                    <li>ab {t.budget.toLocaleString('de-DE')} € p. P.</li>
-                  </ul>
-                  <a class="card__cta" href={`/anfrage?trip=${t.slug}`}>
-                    Anfrage stellen
-                    <span aria-hidden="true">→</span>
-                  </a>
-                </div>
+              <article
+                class="card"
+                data-feelings={t.feelings.join(',')}
+                data-months={t.months.join(',')}
+                data-who={t.who.join(',')}
+                data-what={t.what.join(',')}
+                data-country={t.countrySlugs.join(',')}
+                data-budget={t.budget}
+                data-days={t.days}
+                data-order={t.order}
+                data-search={[t.title, t.excerpt, t.countries.join(' ')].join(' ').toLowerCase()}
+              >
+                <a class="card__link" href={`/reise/${t.slug}`}>
+                  <img
+                    class="card__img"
+                    src={'/images/' + t.slug + '.svg'}
+                    alt={'Mock-up: ' + t.title}
+                    width="800"
+                    height="450"
+                    loading="lazy"
+                  />
+                  <div class="card__body">
+                    <p class="card__meta">{t.countries.join(' · ')}</p>
+                    <h2>{t.title}</h2>
+                    <p class="card__excerpt">{t.excerpt}</p>
+                    <ul class="card__facts">
+                      <li>{t.days} Tage</li>
+                      <li>ab {t.budget.toLocaleString('de-DE')} € p. P.</li>
+                    </ul>
+                    <span class="card__cta">
+                      Reise ansehen
+                      <span aria-hidden="true">→</span>
+                    </span>
+                  </div>
+                </a>
               </article>
             ))
           }
         </div>
 
+        <nav class="pager" data-pager hidden aria-label="Weitere Seiten"></nav>
+
         <div class="empty" data-empty hidden>
-            <h2>Nichts dabei?</h2>
-            <p>
-              Für diese Kombination haben wir aktuell nichts im Programm.
-              Setz einen Filter zurück oder frag uns direkt: wir planen auch individuell.
-            </p>
-            <a class="btn" href="/anfrage">Unverbindlich anfragen</a>
+          <h2>Nichts dabei?</h2>
+          <p>
+            Für diese Kombination haben wir aktuell nichts im Programm.
+            Setz einen Filter zurück oder frag uns direkt: wir planen auch individuell.
+          </p>
+          <a class="btn" href="/anfrage">Unverbindlich anfragen</a>
         </div>
       </div>
     </section>
@@ -74,29 +147,177 @@ const heading = '';
 
 <script is:inline>
   (function () {
+    var PAGE_SIZE = 6; // Original: 19 pro Seite per offsetPagination
     var params = new URLSearchParams(location.search);
-    var feeling = params.get('feeling') || '';
-    var month = params.get('month') || '';
-    document.querySelectorAll('.card').forEach(function (c) {
-      var fOk = !feeling || c.dataset.feelings.split(',').includes(feeling);
-      var mOk = !month || c.dataset.months.split(',').includes(month);
-      c.hidden = !(fOk && mOk);
-    });
-    var visible = document.querySelectorAll('.card:not([hidden])').length;
-    var heading = document.querySelector('[data-heading]');
+    var els = {
+      q: document.getElementById('q'),
+      who: document.getElementById('f-who'),
+      what: document.getElementById('f-what'),
+      country: document.getElementById('f-country'),
+      budget: document.getElementById('f-budget'),
+      duration: document.getElementById('f-duration'),
+      sort: document.getElementById('f-sort')
+    };
+
+    var budgetMax = { b2500: 2500, b5000: 5000, b999999: 999999 };
+    var durationMax = { d7: 7, d10: 10, d1000: 1000 };
     var fLabel = { challenged: 'Gefordert', contentment: 'Gelassenheit', distraction: 'Ablenkung', freedom: 'Freiheit', revitalized: 'Neu belebt' };
     var mLabel = { january: 'Januar', february: 'Februar', march: 'März', april: 'April', may: 'Mai', june: 'Juni', july: 'Juli', august: 'August', september: 'September', october: 'Oktober', november: 'November', december: 'Dezember' };
-    heading.textContent =
-      (feeling ? 'Reisen für ' + (fLabel[feeling] || feeling) : 'Alle Reisen') +
-      (month ? ' im ' + (mLabel[month] || month) : '');
-    document.querySelector('[data-count]').textContent =
-      visible + (visible === 1 ? ' Erlebnis gefunden. ' : ' Erlebnisse gefunden. ');
-    document.querySelector('[data-empty]').hidden = visible !== 0;
+
+    // URL-Werte in die Controls laden
+    ['who', 'what', 'country', 'budget', 'duration', 'sort'].forEach(function (k) {
+      var v = params.get(k);
+      if (v && els[k]) els[k].value = v;
+    });
+    var q0 = params.get('q');
+    if (q0 && els.q) els.q.value = q0;
+
+    var state = { page: Math.max(1, parseInt(params.get('page') || '1', 10) || 1) };
+
+    function matched() {
+      var feeling = params.get('feeling') || '';
+      var month = params.get('month') || '';
+      var q = (els.q ? els.q.value : '').trim().toLowerCase();
+      var who = els.who.value, what = els.what.value, country = els.country.value;
+      var bMax = budgetMax[els.budget.value] || null;
+      var dMax = durationMax[els.duration.value] || null;
+      var list = [];
+      document.querySelectorAll('.card').forEach(function (c) {
+        var d = c.dataset;
+        var ok =
+          (!feeling || d.feelings.split(',').includes(feeling)) &&
+          (!month || d.months.split(',').includes(month)) &&
+          (!q || d.search.includes(q)) &&
+          (!who || d.who.split(',').includes(who)) &&
+          (!what || d.what.split(',').includes(what)) &&
+          (!country || d.country.split(',').includes(country)) &&
+          (bMax == null || Number(d.budget) <= bMax) &&
+          (dMax == null || Number(d.days) <= dMax);
+        if (ok) list.push(c);
+      });
+      var sort = els.sort.value;
+      list.sort(function (a, b) {
+        if (sort === 'price-asc') return a.dataset.budget - b.dataset.budget;
+        if (sort === 'price-desc') return b.dataset.budget - a.dataset.budget;
+        if (sort === 'days-asc') return a.dataset.days - b.dataset.days;
+        return a.dataset.order - b.dataset.order;
+      });
+      return list;
+    }
+
+    function apply(push) {
+      var feeling = params.get('feeling') || '';
+      var month = params.get('month') || '';
+      var list = matched();
+      var pages = Math.max(1, Math.ceil(list.length / PAGE_SIZE));
+      if (state.page > pages) state.page = pages;
+      document.querySelectorAll('.card').forEach(function (c) { c.hidden = true; });
+      list.forEach(function (c, i) {
+        var onPage = Math.floor(i / PAGE_SIZE) + 1 === state.page;
+        c.hidden = !onPage;
+      });
+
+      var heading = document.querySelector('[data-heading]');
+      var q = (els.q ? els.q.value : '').trim();
+      heading.textContent =
+        (feeling ? 'Reisen für ' + (fLabel[feeling] || feeling) : 'Alle Reisen') +
+        (month ? ' im ' + (mLabel[month] || month) : '') +
+        (q ? ' · Suche: ' + q : '');
+
+      var total = list.length;
+      var shown = Math.min(PAGE_SIZE, total - (state.page - 1) * PAGE_SIZE);
+      document.querySelector('[data-count]').textContent =
+        shown + (shown === 1 ? ' Erlebnis' : ' Erlebnisse') + ' von ' + total +
+        (total === 1 ? ' gefunden. ' : ' insgesamt. ');
+
+      document.querySelector('[data-empty]').hidden = total !== 0;
+
+      // Pager
+      var pager = document.querySelector('[data-pager]');
+      if (pages > 1) {
+        pager.hidden = false;
+        pager.innerHTML = '';
+        for (var p = 1; p <= pages; p++) {
+          var b = document.createElement('button');
+          b.type = 'button';
+          b.textContent = p;
+          b.className = 'pager__btn' + (p === state.page ? ' is-on' : '');
+          b.addEventListener('click', (function (p) {
+            return function () { state.page = p; apply(true); window.scrollTo({ top: 0 }); };
+          })(p));
+          pager.appendChild(b);
+        }
+      } else {
+        pager.hidden = true;
+      }
+
+      if (push) {
+        var u = new URL(location);
+        ['q', 'who', 'what', 'country', 'budget', 'duration', 'sort'].forEach(function (k) {
+          var v = k === 'q' ? (els.q ? els.q.value : '') : els[k].value;
+          if (v) u.searchParams.set(k, v); else u.searchParams.delete(k);
+        });
+        if (state.page > 1) u.searchParams.set('page', state.page); else u.searchParams.delete('page');
+        history.replaceState(null, '', u);
+        params = new URLSearchParams(u.search);
+      }
+    }
+
+    ['who', 'what', 'country', 'budget', 'duration', 'sort'].forEach(function (k) {
+      els[k].addEventListener('change', function () { state.page = 1; apply(true); });
+    });
+    if (els.q) els.q.addEventListener('input', function () { state.page = 1; apply(true); });
+
+    document.querySelector('[data-reset]').addEventListener('click', function () {
+      ['q', 'who', 'what', 'country', 'budget', 'duration', 'sort'].forEach(function (k) {
+        if (els[k]) els[k].value = '';
+      });
+      state.page = 1;
+      var u = new URL(location);
+      ['feeling', 'month', 'q', 'who', 'what', 'country', 'budget', 'duration', 'sort', 'page'].forEach(function (k) {
+        u.searchParams.delete(k);
+      });
+      history.replaceState(null, '', u);
+      params = new URLSearchParams(u.search);
+      apply(true);
+    });
+
+    apply(false);
   })();
 </script>
 
 <style>
   .results-head { padding: 80px 0 24px; }
+  .filters {
+    margin-top: 30px;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 16px;
+    align-items: end;
+  }
+  .filters__label { display: block; font-weight: 700; font-size: 13.5px; margin-bottom: 6px; }
+  .filters__input {
+    width: 100%;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 11px 14px;
+    font-family: var(--font-body);
+    font-size: 15px;
+    background: var(--card);
+    color: var(--ink);
+  }
+  .filters__input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .filters__reset {
+    border: 0;
+    background: none;
+    color: var(--accent);
+    font-family: var(--font-body);
+    font-size: 14.5px;
+    font-weight: 700;
+    text-decoration: underline;
+    cursor: pointer;
+    padding: 11px 0;
+  }
   .results { padding: 8px 0 64px; }
   .grid {
     display: grid;
@@ -109,16 +330,14 @@ const heading = '';
     border: 1px solid var(--border);
     border-radius: var(--radius);
     overflow: hidden;
-    display: flex;
-    flex-direction: column;
     transition: transform 0.15s ease;
   }
   .card:hover { transform: translateY(-4px); }
+  .card__link { display: block; text-decoration: none; color: inherit; }
   .card__img {
     display: block;
     width: 100%;
     height: auto;
-    align-self: start;
     border-bottom: 1px solid var(--border);
   }
   .card__body { padding: 20px 22px 24px; display: flex; flex-direction: column; gap: 10px; flex: 1; }
@@ -139,11 +358,23 @@ const heading = '';
   .card__cta {
     margin-top: 8px;
     font-weight: 700;
-    text-decoration: none;
     color: var(--accent);
     font-size: 15.5px;
   }
-  .card__cta:hover { text-decoration: underline; }
+  .card__link:hover .card__cta { text-decoration: underline; }
+  .pager { display: flex; gap: 8px; justify-content: center; margin-top: 36px; }
+  .pager__btn {
+    width: 44px; height: 44px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--ink);
+    font-family: var(--font-body);
+    font-size: 15.5px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .pager__btn.is-on { background: var(--ink); color: #fff; border-color: var(--ink); }
   .empty { text-align: center; padding: 40px 0 16px; }
   .empty p { color: var(--muted); margin: 12px 0 24px; }
   .lede a { color: var(--accent); font-weight: 700; }
