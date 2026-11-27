@@ -1,5 +1,5 @@
 ---
-import { feelings, months } from '../data/trips.js';
+import { feelings, months, trips } from '../data/trips.js';
 import Base from '../layouts/Base.astro';
 ---
 
@@ -57,6 +57,7 @@ import Base from '../layouts/Base.astro';
           <div class="wizard__actions">
             <button class="btn btn--ghost" data-back>Zurück</button>
             <a class="btn" data-go href="/results">Passende Reisen zeigen</a>
+            <button class="btn btn--ghost" data-surprise-home type="button">Oder überrasch mich</button>
           </div>
         </div>
 
@@ -66,7 +67,7 @@ import Base from '../layouts/Base.astro';
   </main>
 </Base>
 
-<script is:inline>
+<script is:inline define:vars={{ tripMap: trips.map((t) => ({ slug: t.slug, feelings: t.feelings, months: t.months })) }}>
   (function () {
     var state = { feeling: '', month: '' };
     var steps = document.querySelectorAll('[data-step]');
@@ -116,6 +117,18 @@ import Base from '../layouts/Base.astro';
       });
     });
     show(0);
+
+    // Überrasch mich: zufällige Reise (bevorzugt mit passendem Gefühl/Monat)
+    var allSlugs = tripMap;
+    document.querySelector('[data-surprise-home]').addEventListener('click', function () {
+      var pool = allSlugs.filter(function (t) {
+        var fOk = !state.feeling || t.feelings.indexOf(state.feeling) !== -1;
+        var mOk = !state.month || t.months.indexOf(state.month) !== -1;
+        return fOk && mOk;
+      });
+      var pick = (pool.length ? pool : allSlugs)[Math.floor(Math.random() * (pool.length ? pool.length : allSlugs.length))];
+      location.href = '/reise/' + pick.slug;
+    });
   })();
 </script>
 

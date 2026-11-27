@@ -12,13 +12,24 @@ const feelingLabels = trip.feelings.map((f) => feelings.find((x) => x.slug === f
 const monthLabels = trip.months.map((m) => months.find((x) => x.slug === m)?.label).filter(Boolean);
 ---
 
-<Base>
+<Base
+  title={`${trip.title} | Reisebüro`}
+  description={trip.excerpt}
+  ogImage={'/images/' + trip.slug + '.svg'}
+  ogType="article"
+>
   <main>
     <section class="detail">
       <div class="container">
         <a class="back" href="/results">← Zurück zu den Ergebnissen</a>
         <p class="eyebrow">{trip.countries.join(' · ')}</p>
-        <h1>{trip.title}</h1>
+        <div class="detail__titlebar">
+          <h1>{trip.title}</h1>
+          <div class="detail__tools">
+            <button class="heart heart--static" type="button" data-heart={trip.slug} aria-label="Reise merken">♥</button>
+            <button class="detail__share btn btn--ghost" type="button" data-share>Teilen</button>
+          </div>
+        </div>
         <p class="lede">{trip.excerpt}</p>
 
         <img
@@ -50,8 +61,34 @@ const monthLabels = trip.months.map((m) => months.find((x) => x.slug === m)?.lab
   </main>
 </Base>
 
+<script is:inline>
+  // Teilen: Web Share API, sonst Link kopieren
+  function rbShare() {
+    var url = location.href;
+    var title = document.title;
+    if (navigator.share) {
+      navigator.share({ title: title, text: 'Schau dir diese Reise an:', url: url }).catch(function () {});
+    } else {
+      var done = navigator.clipboard && navigator.clipboard.writeText
+        ? navigator.clipboard.writeText(url)
+        : Promise.reject();
+      done.then(
+        function () { alert('Link kopiert: ' + url); },
+        function () { prompt('Link zum Teilen:', url); }
+      );
+    }
+  }
+  var shareBtn = document.querySelector('[data-share]');
+  if (shareBtn) shareBtn.addEventListener('click', rbShare);
+</script>
+
 <style>
   .detail { padding: 64px 0 80px; }
+  .detail__titlebar { display: flex; justify-content: space-between; align-items: start; gap: 18px; flex-wrap: wrap; }
+  .detail__tools { display: flex; gap: 12px; align-items: center; }
+  .heart--static { position: static; background: var(--card); border: 1px solid var(--border); font-size: 20px; }
+  .heart--static.is-on { background: var(--accent); border-color: var(--accent); }
+  .detail__share { font-size: 14px; }
   .back { display: inline-block; margin-bottom: 24px; color: var(--muted); text-decoration: none; font-size: 14.5px; }
   .back:hover { color: var(--ink); }
   .detail__img { display: block; width: 100%; height: auto; margin-top: 32px; border-radius: var(--radius); border: 1px solid var(--border); }

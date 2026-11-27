@@ -1,16 +1,27 @@
 ---
 const year = new Date().getFullYear();
+const {
+  title = 'Reisebüro: Wohin soll die Reise gehen?',
+  description = 'Der Reiseziel-Finder vom Reisebüro: sag uns, wie du dich fühlen willst und wann du reist, wir zeigen passende Erlebnisse.',
+  ogImage = '/images/hero.svg',
+  ogType = 'website'
+} = Astro.props;
+const canonical = new URL(Astro.url.pathname, Astro.site).href.replace(/\/$/, '') || Astro.site?.href;
 ---
 <!doctype html>
 <html lang="de">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Reisebüro: Wohin soll die Reise gehen?</title>
-    <meta
-      name="description"
-      content="Der Reiseziel-Finder vom Reisebüro: sag uns, wie du dich fühlen willst und wann du reist, wir zeigen passende Erlebnisse."
-    />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content={ogType} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={new URL(ogImage, Astro.site).href} />
+    <meta name="twitter:card" content="summary_large_image" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -30,10 +41,46 @@ const year = new Date().getFullYear();
   </head>
   <body>
     <slot />
+    <script is:inline>
+      // Zentrale Merkliste (localStorage), global auf allen Seiten
+      window.RBW = {
+        get: function () {
+          try { return JSON.parse(localStorage.getItem('rb_wishlist') || '[]'); }
+          catch (e) { return []; }
+        },
+        has: function (slug) { return this.get().indexOf(slug) !== -1; },
+        toggle: function (slug) {
+          var list = this.get();
+          var i = list.indexOf(slug);
+          if (i === -1) list.push(slug); else list.splice(i, 1);
+          localStorage.setItem('rb_wishlist', JSON.stringify(list));
+          this.paint();
+          return i === -1;
+        },
+        paint: function () {
+          document.querySelectorAll('[data-heart]').forEach(function (b) {
+            b.classList.toggle('is-on', window.RBW.has(b.getAttribute('data-heart')));
+          });
+          var n = this.get().length;
+          document.querySelectorAll('[data-wl-count]').forEach(function (el) {
+            el.textContent = n;
+            el.hidden = n === 0;
+          });
+        }
+      };
+      document.addEventListener('click', function (ev) {
+        var b = ev.target.closest('[data-heart]');
+        if (b) { ev.preventDefault(); window.RBW.toggle(b.getAttribute('data-heart')); }
+      });
+      document.addEventListener('DOMContentLoaded', function () { window.RBW.paint(); });
+    </script>
     <footer class="footer">
       <div class="container footer__inner">
         <p><strong>Reisebüro</strong> · Reiseziel-Finder nach Gefühl und Reisezeit</p>
-        <p>© {year} Reisebüro. Alle Angaben ohne Gewähr.</p>
+        <p>
+          © {year} Reisebüro. Alle Angaben ohne Gewähr. ·
+          <a class="footer__wl" href="/merkliste">Merkliste</a>
+        </p>
       </div>
     </footer>
   </body>
@@ -42,4 +89,26 @@ const year = new Date().getFullYear();
   @import '../styles/global.css';
   .footer { border-top: 1px solid var(--border); margin-top: 64px; padding: 28px 0; color: var(--muted); font-size: 14.5px; }
   .footer__inner { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+  .footer__wl { color: var(--accent); font-weight: 700; }
+
+  /* Merkliste-Herz (global, auf Results und Detail aktiv) */
+  .heart {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    width: 40px; height: 40px;
+    border-radius: 999px;
+    border: 0;
+    background: rgba(255, 255, 255, 0.9);
+    cursor: pointer;
+    font-size: 19px;
+    line-height: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.12s ease;
+    z-index: 2;
+  }
+  .heart:hover { transform: scale(1.12); }
+  .heart.is-on { background: var(--accent); color: #fff; }
 </style>

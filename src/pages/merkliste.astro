@@ -1,0 +1,117 @@
+---
+import { trips } from '../data/trips.js';
+import Base from '../layouts/Base.astro';
+---
+
+<Base title="Merkliste | Reisebüro" description="Deine gemerkten Reisen auf einen Blick: vergleichen und gesammelt anfragen.">
+  <main>
+    <section class="wl">
+      <div class="container">
+        <p class="eyebrow">Merkliste</p>
+        <h1>Deine Reisen</h1>
+        <p class="lede">Alles, was du dir auf dem Weg gemerkt hast. Hier kannst du vergleichen und gesammelt anfragen.</p>
+
+        <script
+          is:inline
+          type="application/json"
+          data-trips
+          set:html={JSON.stringify(trips)}
+        />
+
+        <div class="wl__grid" data-grid></div>
+
+        <div class="wl__empty" data-empty hidden>
+          <h2>Noch nichts gemerkt</h2>
+          <p>
+            Stöbere durch die Reisen und klick auf das Herz, um sie hier zu sammeln.
+          </p>
+          <a class="btn" href="/results">Reisen entdecken</a>
+        </div>
+
+        <div class="wl__actions" data-actions hidden>
+          <a class="btn" data-ask-all href="#">Alle gemerkten Reisen anfragen</a>
+          <button class="btn btn--ghost" type="button" data-clear>Liste leeren</button>
+        </div>
+      </div>
+    </section>
+  </main>
+</Base>
+
+<script is:inline>
+  (function () {
+    var trips = JSON.parse(document.querySelector('[data-trips]').textContent);
+    var grid = document.querySelector('[data-grid]');
+    var actions = document.querySelector('[data-actions]');
+    var empty = document.querySelector('[data-empty]');
+    var fmt = new Intl.NumberFormat('de-DE');
+
+    function render() {
+      var slugs = window.RBW.get();
+      grid.innerHTML = '';
+      actions.hidden = slugs.length === 0;
+      empty.hidden = slugs.length !== 0;
+      slugs.forEach(function (slug) {
+        var t = trips.find(function (x) { return x.slug === slug; });
+        if (!t) return;
+        var card = document.createElement('article');
+        card.className = 'wl__card';
+        card.innerHTML =
+          '<button class="heart is-on" type="button" data-heart="' + slug + '" aria-label="Von Merkliste entfernen">♥</button>' +
+          '<a href="/reise/' + slug + '">' +
+          '<img src="/images/' + slug + '.svg" alt="Mock-up: ' + t.title + '" width="800" height="450" loading="lazy">' +
+          '<div class="wl__body">' +
+          '<p class="wl__meta">' + t.countries.join(' · ') + '</p>' +
+          '<h2>' + t.title + '</h2>' +
+          '<p class="wl__excerpt">' + t.excerpt + '</p>' +
+          '<ul class="wl__facts"><li>' + t.days + ' Tage</li><li>ab ' + fmt.format(t.budget) + ' € p. P.</li></ul>' +
+          '<span class="wl__cta">Reise ansehen →</span>' +
+          '</div></a>';
+        grid.appendChild(card);
+      });
+      var titles = slugs.map(function (s) {
+        var t = trips.find(function (x) { return x.slug === s; });
+        return t ? t.title : s;
+      });
+      var ask = document.querySelector('[data-ask-all]');
+      ask.setAttribute('href',
+        'mailto:hallo@reisebuero.example?subject=' +
+        encodeURIComponent('Anfrage: ' + titles.join(', ')) +
+        '&body=' + encodeURIComponent('Hallo, ich interessiere mich für:\n' + titles.map(function (x) { return '- ' + x; }).join('\n')));
+    }
+
+    // Neu rendern, wenn sich die Merkliste ändert (Herz-Klick)
+    document.addEventListener('click', function (ev) {
+      if (ev.target.closest('[data-heart]')) setTimeout(render, 0);
+    });
+    document.querySelector('[data-clear]').addEventListener('click', function () {
+      localStorage.setItem('rb_wishlist', '[]');
+      window.RBW.paint();
+      render();
+    });
+    render();
+  })();
+</script>
+
+<style>
+  .wl { padding: 80px 0 64px; }
+  .wl__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 22px; margin-top: 36px; }
+  .wl__card {
+    position: relative;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+  .wl__card img { display: block; width: 100%; height: auto; border-bottom: 1px solid var(--border); }
+  .wl__card a { display: block; text-decoration: none; color: inherit; }
+  .wl__body { padding: 20px 22px 24px; display: flex; flex-direction: column; gap: 10px; }
+  .wl__meta { text-transform: uppercase; letter-spacing: 0.14em; font-size: 12.5px; color: var(--accent); font-weight: 700; }
+  .wl__card h2 { font-size: 22px; }
+  .wl__excerpt { color: var(--muted); font-size: 15px; }
+  .wl__facts { list-style: none; padding: 0; margin-top: auto; display: flex; gap: 8px; flex-wrap: wrap; }
+  .wl__facts li { background: var(--bg); border-radius: 999px; padding: 6px 14px; font-size: 13.5px; font-weight: 500; }
+  .wl__cta { color: var(--accent); font-weight: 700; font-size: 15px; }
+  .wl__empty { text-align: center; padding: 48px 0 16px; }
+  .wl__empty p { color: var(--muted); margin: 12px 0 24px; }
+  .wl__actions { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 34px; }
+</style>

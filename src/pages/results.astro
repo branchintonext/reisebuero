@@ -17,6 +17,11 @@ import Base from '../layouts/Base.astro';
           <span data-count></span>
           <a href="/">Filter ändern</a>
         </p>
+        <div class="activebar">
+          <div class="activebar__badges" data-badges></div>
+          <button class="btn btn--ghost btn--small" type="button" data-surprise>Überrasch mich</button>
+          <a class="activebar__wl" href="/merkliste">Merkliste (<span data-wl-count hidden>0</span>)</a>
+        </div>
 
         <div class="filters">
           <div class="search">
@@ -101,7 +106,9 @@ import Base from '../layouts/Base.astro';
                 data-days={t.days}
                 data-order={t.order}
                 data-search={[t.title, t.excerpt, t.countries.join(' ')].join(' ').toLowerCase()}
+                data-slug={t.slug}
               >
+                <button class="heart" type="button" data-heart={t.slug} aria-label={'Reise merken: ' + t.title}>♥</button>
                 <a class="card__link" href={`/reise/${t.slug}`}>
                   <img
                     class="card__img"
@@ -111,6 +118,7 @@ import Base from '../layouts/Base.astro';
                     height="450"
                     loading="lazy"
                   />
+                  <span class="card__match" data-match hidden>100 % Gefühl-Match</span>
                   <div class="card__body">
                     <p class="card__meta">{t.countries.join(' · ')}</p>
                     <h2>{t.title}</h2>
@@ -232,6 +240,65 @@ import Base from '../layouts/Base.astro';
 
       document.querySelector('[data-empty]').hidden = total !== 0;
 
+      // Match-Score pro Karte (nur wenn Gefühl/Monat gesetzt)
+      var feeling = params.get('feeling') || '';
+      var month = params.get('month') || '';
+      document.querySelectorAll('.card').forEach(function (c) {
+        var m = c.querySelector('[data-match]');
+        if (!m) return;
+        if (!feeling && !month) { m.hidden = true; return; }
+        var score = 0;
+        var fHit = feeling && c.dataset.feelings.split(',').includes(feeling);
+        var mHit = month && c.dataset.months.split(',').includes(month);
+        if (feeling && month) score = fHit && mHit ? 100 : fHit ? 65 : mHit ? 55 : 0;
+        else if (feeling) score = fHit ? 100 : 0;
+        else score = mHit ? 100 : 0;
+        m.hidden = false;
+        m.textContent = score + ' % Gefühl-Match';
+        m.classList.toggle('is-high', score >= 100);
+        m.classList.toggle('is-mid', score > 0 && score < 100);
+        m.classList.toggle('is-low', score === 0);
+      });
+
+      // Aktive Filter als Badges
+      var badges = document.querySelector('[data-badges]');
+      var labelFor = {
+        feeling: fLabel, month: mLabel,
+        who: { couples: 'Paare', family: 'Familien', solo: 'Solo', group: 'Gruppen' },
+        what: { adventure: 'Abenteuer', beach: 'Strand', safari: 'Safari', food: 'Essen', slow: 'Slow Travel', train: 'Bahnreise', city: 'Städtereise', roadtrip: 'Roadtrip' },
+        budget: { b2500: 'bis 2.500 €', b5000: 'bis 5.000 €', b999999: 'alle Budgets' },
+        duration: { d7: 'bis 7 Tage', d10: 'bis 10 Tage', d1000: 'jede Dauer' },
+        sort: { order: 'Empfohlen', 'price-asc': 'Preis ↑', 'price-desc': 'Preis ↓', 'days-asc': 'Kürzeste' }
+      };
+      badges.innerHTML = '';
+      ['feeling', 'month', 'who', 'what', 'country', 'budget', 'duration'].forEach(function (k) {
+        var v = k === 'feeling' || k === 'month' ? params.get(k) : (els[k] ? els[k].value : '');
+        if (!v || v === 'b999999' || v === 'd1000') return;
+        var names = { feeling: 'Gefühl', month: 'Zeit', who: 'Wer', what: 'Was', country: 'Land', budget: 'Budget', duration: 'Dauer' };
+        var label = k === 'country'
+          ? (els.country.selectedOptions[0] ? els.country.selectedOptions[0].textContent : v)
+          : ((labelFor[k] && labelFor[k][v]) || v);
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'badge';
+        b.textContent = names[k] + ': ' + label + ' ×';
+        b.addEventListener('click', (function (k) {
+          return function () {
+            if (k === 'feeling' || k === 'month') {
+              var u = new URL(location);
+              u.searchParams.delete(k);
+              history.replaceState(null, '', u);
+              location.reload();
+            } else {
+              els[k].value = '';
+              state.page = 1;
+              apply(true);
+            }
+          };
+        })(k));
+        badges.appendChild(b);
+      });
+
       // Pager
       var pager = document.querySelector('[data-pager]');
       if (pages > 1) {
@@ -283,6 +350,15 @@ import Base from '../layouts/Base.astro';
     });
 
     apply(false);
+
+    // Überrasch mich: zufällige Reise aus den aktuellen Treffern
+    document.querySelector('[data-surprise]').addEventListener('click', function () {
+      var list = matched();
+      var pick = list.length
+        ? list[Math.floor(Math.random() * list.length)]
+        : document.querySelectorAll('.card')[Math.floor(Math.random() * 12)];
+      location.href = '/reise/' + pick.dataset.slug;
+    });
   })();
 </script>
 
@@ -326,12 +402,50 @@ import Base from '../layouts/Base.astro';
     margin-top: 28px;
   }
   .card {
+    position: relative;
     background: var(--card);
     border: 1px solid var(--border);
     border-radius: var(--radius);
     overflow: hidden;
     transition: transform 0.15s ease;
   }
+  .card__match {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    z-index: 2;
+    background: rgba(255, 255, 255, 0.92);
+    border-radius: 999px;
+    padding: 6px 14px;
+    font-size: 13px;
+    font-weight: 700;
+  }
+  .card__match.is-high { background: #2f7d4f; color: #fff; }
+  .card__match.is-mid { background: #c98a2f; color: #fff; }
+  .card__match.is-low { background: #999; color: #fff; }
+  .activebar {
+    margin-top: 22px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: center;
+  }
+  .activebar__badges { display: flex; flex-wrap: wrap; gap: 8px; }
+  .badge {
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--ink);
+    border-radius: 999px;
+    padding: 8px 16px;
+    font-family: var(--font-body);
+    font-size: 13.5px;
+    font-weight: 500;
+    cursor: pointer;
+  }
+  .badge:hover { border-color: var(--accent); color: var(--accent); }
+  .btn--small { padding: 10px 22px; font-size: 14px; }
+  .activebar__wl { color: var(--accent); font-weight: 700; font-size: 14.5px; text-decoration: none; }
+  .activebar__wl:hover { text-decoration: underline; }
   .card:hover { transform: translateY(-4px); }
   .card__link { display: block; text-decoration: none; color: inherit; }
   .card__img {
