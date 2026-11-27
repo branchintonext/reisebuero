@@ -20,6 +20,7 @@ const tripSlug = Astro.url.searchParams.get('trip') || '';
           data-trips
           set:html={JSON.stringify(trips)}
         />
+        <img class="trip-photo" data-trip-img src="/images/hero.svg" alt="" hidden width="800" height="450" />
 
         <form class="form" method="get" action="mailto:hallo@reisebuero.example">
           {tripSlug && <input type="hidden" name="trip" value={tripSlug} />}
@@ -64,6 +65,12 @@ const tripSlug = Astro.url.searchParams.get('trip') || '';
       new Intl.NumberFormat('de-DE').format(t.budget) + ' € p. P. Erzähl uns kurz, was dir wichtig ist.';
     var ta = document.querySelector('[data-message]');
     ta.value = 'Ich interessiere mich für: ' + t.title;
+    var img = document.querySelector('[data-trip-img]');
+    if (img) {
+      img.src = '/images/' + slug + '.svg';
+      img.alt = 'Mock-up: ' + t.title;
+      img.hidden = false;
+    }
     var form = ta.closest('form');
     if (form && !form.querySelector('input[name="trip"]')) {
       var h = document.createElement('input');
@@ -78,6 +85,14 @@ const tripSlug = Astro.url.searchParams.get('trip') || '';
 <style>
   .enquiry { padding: 80px 0 64px; }
   .container--narrow { max-width: 720px; }
+  .trip-photo {
+    display: block;
+    width: 100%;
+    height: auto;
+    margin-top: 28px;
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+  }
   .form { margin-top: 36px; display: flex; flex-direction: column; gap: 20px; }
   .form label { display: flex; flex-direction: column; gap: 8px; font-weight: 700; font-size: 15.5px; }
   .form input, .form textarea {

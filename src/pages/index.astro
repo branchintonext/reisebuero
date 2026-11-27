@@ -15,6 +15,9 @@ import Base from '../layouts/Base.astro';
           Erlebnisse.
         </p>
       </div>
+      <div class="hero__band">
+        <img src="/images/hero.svg" alt="Mock-up: Reisende an einer Küste im Sonnenaufgang" width="800" height="450" />
+      </div>
     </section>
 
     <section class="wizard" id="wizard">
@@ -118,6 +121,8 @@ import Base from '../layouts/Base.astro';
 
 <style>
   .hero { padding: 96px 0 32px; text-align: left; }
+  .hero__band { margin: 40px 20px 0; overflow: hidden; border-radius: var(--radius); border: 1px solid var(--border); }
+  .hero__band img { display: block; width: 100%; height: auto; }
   .wizard { padding: 32px 0 64px; }
   .wizard__progress { display: flex; gap: 8px; margin-bottom: 28px; }
   .wizard__dot { width: 34px; height: 5px; border-radius: 99px; background: var(--border); }
